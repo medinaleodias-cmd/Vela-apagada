@@ -1,0 +1,28 @@
+# Native Xbox 360 build (libXenon). Usage: make -f Makefile.xenon
+# Flags mirror libXenon's devkitxenon/rules and app.lds.
+ifeq ($(strip $(DEVKITXENON)),)
+$(error Defina DEVKITXENON)
+endif
+CC := xenon-gcc
+OBJCOPY := xenon-objcopy
+STRIP := xenon-strip
+BUILD := build/xenon
+OUT := $(BUILD)/sete_fragmentos
+MACHDEP := -DXENON -m32 -maltivec -fno-pic -mpowerpc64 -mhard-float
+CFLAGS := -O2 -std=gnu99 -Wall $(MACHDEP) -Isrc -I$(DEVKITXENON)/usr/include
+LDFLAGS := $(MACHDEP) -L$(DEVKITXENON)/xenon/lib/32 -L$(DEVKITXENON)/usr/lib -n -T $(DEVKITXENON)/app.lds -Wl,--gc-sections
+SRC := src/main.c src/engine/renderer.c src/engine/font.c src/engine/world.c src/engine/game.c src/platform/platform_xenon.c
+OBJ := $(patsubst src/%.c,$(BUILD)/%.o,$(SRC))
+
+all: $(OUT).elf32
+$(BUILD)/%.o: src/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OUT).elf: $(OBJ)
+	$(CC) $(OBJ) $(LDFLAGS) -lxenon -lm -o $@
+$(OUT).elf32: $(OUT).elf
+	$(OBJCOPY) -O elf32-powerpc --adjust-vma 0x80000000 $< $@
+	$(STRIP) $@
+clean:
+	rm -rf build/xenon
+.PHONY: all clean

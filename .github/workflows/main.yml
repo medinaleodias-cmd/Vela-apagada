@@ -1,0 +1,12 @@
+name: xenon
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/app" free60/libxenon:latest sh -c "cd /app && make -f Makefile.xenon"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jogo-xbox360
+          path: build/xenon/sete_fragmentos.elf32
